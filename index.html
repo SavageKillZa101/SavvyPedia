@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamHub</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #151922;
+      --surface-hover: #1e2433;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --focus: #60a5fa;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      padding: 20px 28px 48px;
+    }
+
+    /* Fire TV D-pad friendly focus states */
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    .card:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span {
+      color: var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      max-width: 720px;
+      justify-content: flex-end;
+    }
+
+    input[type="text"],
+    select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid #262e40;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+    }
+
+    #searchInput {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid #262e40;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--surface-hover);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: #2563eb;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.18s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card:hover,
+    .card:focus-visible {
+      transform: scale(1.04);
+      background: var(--surface-hover);
+    }
+
+    .poster {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      background: #1e2433;
+      display: block;
+    }
+
+    .card-info {
+      padding: 10px 12px;
+    }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-meta {
+      margin-top: 4px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .status {
+      color: var(--muted);
+      padding: 40px 0;
+      text-align: center;
+      font-size: 1rem;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid #262e40;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 1120px;
+      max-height: 94vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal.small {
+      max-width: 520px;
+      padding: 24px;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid #262e40;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .player-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-bottom: 1px solid #262e40;
+      background: #10141c;
+    }
+
+    .player-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+    }
+
+    .player-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .row-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">Stream<span>Hub</span></div>
+    <div class="controls">
+      <input id="searchInput" type="text" placeholder="Search movies or TV shows..." />
+      <button id="searchBtn" class="primary">Search</button>
+      <button id="settingsBtn">Settings</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-type="movie">Movies</button>
+    <button class="tab" data-type="tv">TV Shows</button>
+  </div>
+
+  <main>
+    <div id="grid" class="grid"></div>
+    <div id="status" class="status"></div>
+  </main>
+
+  <!-- Player Modal -->
+  <div id="playerModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div id="playerTitle" class="modal-title">Now Playing</div>
+        <div style="display:flex; gap:8px;">
+          <button id="openExternalBtn">Open Direct</button>
+          <button id="closePlayerBtn">Close</button>
+        </div>
+      </div>
+      <div id="tvControls" class="player-controls" style="display:none;">
+        <label for="seasonSelect" style="font-size:0.85rem; color:var(--muted);">Season</label>
+        <select id="seasonSelect"></select>
+        <label for="episodeSelect" style="font-size:0.85rem; color:var(--muted);">Episode</label>
+        <select id="episodeSelect"></select>
+      </div>
+      <div class="player-wrap">
+        <iframe
+          id="playerFrame"
+          allowfullscreen
+          referrerpolicy="origin"
+          allow="autoplay; fullscreen; picture-in-picture"
+        ></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal small">
+      <div class="modal-title">Site Settings</div>
+      <div class="field">
+        <label for="tmdbKeyInput">TMDB API Key (v3)</label>
+        <input id="tmdbKeyInput" type="text" placeholder="Paste your free TMDB API key" />
+      </div>
+      <div class="field">
+        <label for="movieTplInput">Movie Embed URL Template</label>
+        <input id="movieTplInput" type="text" />
+      </div>
+      <div class="field">
+        <label for="tvTplInput">TV Embed URL Template</label>
+        <input id="tvTplInput" type="text" />
+      </div>
+      <div class="hint">
+        Supported placeholders: <code>{id}</code> (TMDB ID), <code>{season}</code>, <code>{episode}</code>.<br />
+        If an embed refuses to load in the iframe (due to <code>X-Frame-Options</code>), use the <strong>Open Direct</strong> button in the player header.
+      </div>
+      <div class="row-actions">
+        <button id="cancelSettingsBtn">Cancel</button>
+        <button id="saveSettingsBtn" class="primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULTS = {
+      tmdbKey: "",
+      movieTpl: "https://www.vidy.st/embed/movie/{id}",
+      tvTpl: "https://www.vidy.st/embed/tv/{id}/{season}/{episode}"
+    };
+
+    const IMG_BASE = "https://image.tmdb.org/t/p/w500";
+    const TMDB_BASE = "https://api.themoviedb.org/3";
+
+    let config = {
+      tmdbKey: localStorage.getItem("sh_tmdbKey") || DEFAULTS.tmdbKey,
+      movieTpl: localStorage.getItem("sh_movieTpl") || DEFAULTS.movieTpl,
+      tvTpl: localStorage.getItem("sh_tvTpl") || DEFAULTS.tvTpl
+    };
+
+    let currentType = "movie";
+    let activeItem = null;
+    let currentEmbedUrl = "";
+
+    const grid = document.getElementById("grid");
+    const statusEl = document.getElementById("status");
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const tabs = document.querySelectorAll(".tab");
+
+    const playerModal = document.getElementById("playerModal");
+    const playerTitle = document.getElementById("playerTitle");
+    const playerFrame = document.getElementById("playerFrame");
+    const tvControls = document.getElementById("tvControls");
+    const seasonSelect = document.getElementById("seasonSelect");
+    const episodeSelect = document.getElementById("episodeSelect");
+    const closePlayerBtn = document.getElementById("closePlayerBtn");
+    const openExternalBtn = document.getElementById("openExternalBtn");
+
+    const settingsModal = document.getElementById("settingsModal");
+    const settingsBtn = document.getElementById("settingsBtn");
+    const cancelSettingsBtn = document.getElementById("cancelSettingsBtn");
+    const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+    const tmdbKeyInput = document.getElementById("tmdbKeyInput");
+    const movieTplInput = document.getElementById("movieTplInput");
+    const tvTplInput = document.getElementById("tvTplInput");
+
+    function setStatus(msg) {
+      statusEl.textContent = msg;
+      statusEl.style.display = msg ? "block" : "none";
+    }
+
+    async function tmdbFetch(path) {
+      if (!config.tmdbKey) {
+        openSettings();
+        throw new Error("Add your free TMDB API key in Settings to load movies and shows.");
+      }
+      const sep = path.includes("?") ? "&" : "?";
+      const res = await fetch(`${TMDB_BASE}${path}${sep}api_key=${encodeURIComponent(config.tmdbKey)}`);
+      if (!res.ok) throw new Error(`TMDB error (${res.status}). Check your API key.`);
+      return res.json();
+    }
+
+    function renderItems(items) {
+      grid.innerHTML = "";
+      if (!items.length) {
+        setStatus("No results found.");
+        return;
+      }
+      setStatus("");
+
+      items.forEach(item => {
+        const title = item.title || item.name || "Untitled";
+        const date = item.release_date || item.first_air_date || "";
+        const year = date ? date.slice(0, 4) : "";
+        const poster = item.poster_path ? `${IMG_BASE}${item.poster_path}` : "";
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.tabIndex = 0;
+        card.innerHTML = `
+          ${poster ? `<img class="poster" src="${poster}" alt="${title}" loading="lazy" />` : `<div class="poster"></div>`}
+          <div class="card-info">
+            <div class="card-title">${title}</div>
+            <div class="card-meta">${year}${item.vote_average ? ` • ★ ${item.vote_average.toFixed(1)}` : ""}</div>
+          </div>
+        `;
+
+        const open = () => openPlayer(item);
+        card.addEventListener("click", open);
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            open();
+          }
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    async function loadContent(query = "") {
+      grid.innerHTML = "";
+      setStatus("Loading...");
+      try {
+        const endpoint = query
+          ? `/search/${currentType}?query=${encodeURIComponent(query)}`
+          : `/trending/${currentType}/week`;
+        const data = await tmdbFetch(endpoint);
+        renderItems(data.results || []);
+      } catch (err) {
+        setStatus(err.message);
+      }
+    }
+
+    function buildUrl(type, id, season = 1, episode = 1) {
+      const tpl = type === "movie" ? config.movieTpl : config.tvTpl;
+      return tpl
+        .replaceAll("{id}", id)
+        .replaceAll("{season}", season)
+        .replaceAll("{episode}", episode);
+    }
+
+    async function openPlayer(item) {
+      activeItem = item;
+      const title = item.title || item.name || "Untitled";
+      playerTitle.textContent = title;
+      playerModal.classList.add("open");
+
+      if (currentType === "movie") {
+        tvControls.style.display = "none";
+        currentEmbedUrl = buildUrl("movie", item.id);
+        playerFrame.src = currentEmbedUrl;
+      } else {
+        tvControls.style.display = "flex";
+        seasonSelect.innerHTML = "";
+        episodeSelect.innerHTML = "";
+        try {
+          const details = await tmdbFetch(`/tv/${item.id}`);
+          const seasons = (details.seasons || []).filter(s => s.season_number > 0);
+          seasons.forEach(s => {
+            const opt = document.createElement("option");
+            opt.value = s.season_number;
+            opt.dataset.count = s.episode_count || 1;
+            opt.textContent = `Season ${s.season_number}`;
+            seasonSelect.appendChild(opt);
+          });
+          populateEpisodes();
+          playSelectedEpisode();
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+    }
+
+    function populateEpisodes() {
+      const selected = seasonSelect.options[seasonSelect.selectedIndex];
+      const count = selected ? parseInt(selected.dataset.count, 10) : 1;
+      episodeSelect.innerHTML = "";
+      for (let i = 1; i <= count; i++) {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = `Episode ${i}`;
+        episodeSelect.appendChild(opt);
+      }
+    }
+
+    function playSelectedEpisode() {
+      if (!activeItem) return;
+      const season = seasonSelect.value || 1;
+      const episode = episodeSelect.value || 1;
+      currentEmbedUrl = buildUrl("tv", activeItem.id, season, episode);
+      playerFrame.src = currentEmbedUrl;
+    }
+
+    function closePlayer() {
+      playerModal.classList.remove("open");
+      playerFrame.src = "about:blank";
+      activeItem = null;
+    }
+
+    function openSettings() {
+      tmdbKeyInput.value = config.tmdbKey;
+      movieTplInput.value = config.movieTpl;
+      tvTplInput.value = config.tvTpl;
+      settingsModal.classList.add("open");
+    }
+
+    function closeSettings() {
+      settingsModal.classList.remove("open");
+    }
+
+    function saveSettings() {
+      config.tmdbKey = tmdbKeyInput.value.trim();
+      config.movieTpl = movieTplInput.value.trim() || DEFAULTS.movieTpl;
+      config.tvTpl = tvTplInput.value.trim() || DEFAULTS.tvTpl;
+
+      localStorage.setItem("sh_tmdbKey", config.tmdbKey);
+      localStorage.setItem("sh_movieTpl", config.movieTpl);
+      localStorage.setItem("sh_tvTpl", config.tvTpl);
+
+      closeSettings();
+      loadContent(searchInput.value.trim());
+    }
+
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentType = tab.dataset.type;
+        loadContent(searchInput.value.trim());
+      });
+    });
+
+    searchBtn.addEventListener("click", () => loadContent(searchInput.value.trim()));
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") loadContent(searchInput.value.trim());
+    });
+
+    seasonSelect.addEventListener("change", () => {
+      populateEpisodes();
+      playSelectedEpisode();
+    });
+    episodeSelect.addEventListener("change", playSelectedEpisode);
+
+    closePlayerBtn.addEventListener("click", closePlayer);
+    openExternalBtn.addEventListener("click", () => {
+      if (currentEmbedUrl) window.open(currentEmbedUrl, "_blank", "noopener");
+    });
+
+    settingsBtn.addEventListener("click", openSettings);
+    cancelSettingsBtn.addEventListener("click", closeSettings);
+    saveSettingsBtn.addEventListener("click", saveSettings);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closePlayer();
+        closeSettings();
+      }
+    });
+
+    loadContent();
+  </script>
+</body>
+</html>
